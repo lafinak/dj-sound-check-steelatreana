@@ -30,6 +30,12 @@ Na 10 trackov to trvá cca 1 až 2 minúty.
 
 **Kedy to spustiť:** na priečinku s hudbou v počítači **pred importom do rekordboxu**, nie na exportovanom USB. Skript do priečinka zapíše `kontrola_playlistu.csv` a na USB pre CDJ tam nemá čo robiť. Postup: kontrola → oprav/vymeň označené súbory → import do rekordboxu → analýza → export na USB.
 
+## S Claude Code (skill)
+
+Repo obsahuje Claude Code skill `skontroluj-playlist` v `.claude/skills/`. Otvor priečinok repa v [Claude Code](https://claude.com/claude-code) a napíš napr. *„skontroluj môj playlist v C:\Hudba\Steel“* alebo `/skontroluj-playlist "cesta"`. Claude spustí kontrolu, vysvetlí výsledky po slovensky a na požiadanie vyrobí hlasitostne vyrovnané kópie do podpriečinka `_vyrovnane` (iba čistý gain, true peak max. -1 dBTP, originály sa nemenia).
+
+Vyrovnané kópie aj bez Claude: `python3 .claude/skills/skontroluj-playlist/scripts/vyrovnaj.py "/cesta/k/playlistu"`. Na CDJ to väčšinou netreba, stačí trim.
+
 ## Ako čítať výsledok
 
 | Stĺpec / značka | Čo znamená | Čo spraviť |
