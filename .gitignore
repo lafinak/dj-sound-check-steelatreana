@@ -1,0 +1,11 @@
+# Žiadna hudba v repe
+*.mp3
+*.wav
+*.aif
+*.aiff
+*.flac
+*.m4a
+*.aac
+*.ogg
+kontrola_playlistu.csv
+__pycache__/

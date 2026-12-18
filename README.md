@@ -1,0 +1,62 @@
+# DJ sound check
+
+Rýchla kontrola playlistu pred hraním na veľkom PA. Pre každý track zistí:
+
+- **hlasitosť (LUFS)** a o koľko je track tichší/hlasnejší ako zvyšok playlistu (koľko treba dorovnať trimom),
+- **true peak** (hlasné mastery nad 0 dB, ktoré môžu clipovať),
+- **falošný bitrate**: MP3 „320“ prekonvertované zo 128 kbps, 192 kbps súbory a WAV/FLAC vyrobené z MP3.
+
+Súbory nemení. Výsledok vypíše do okna a uloží do `kontrola_playlistu.csv` v priečinku s playlistom (otvoríš v Exceli).
+
+## Čo treba nainštalovať (raz)
+
+**Windows**
+1. Python: https://www.python.org/downloads/ (pri inštalácii zaškrtni *Add python.exe to PATH*).
+2. FFmpeg: otvor *Príkazový riadok* a zadaj `winget install ffmpeg`. Potom príkazový riadok zatvor a otvor znova.
+
+**Mac**
+1. Homebrew: https://brew.sh
+2. V Termináli: `brew install ffmpeg python`
+
+## Spustenie
+
+1. Stiahni repo: zelené tlačidlo **Code → Download ZIP** a rozbaľ ho (alebo `git clone`).
+2. **Windows:** pretiahni priečinok s playlistom myšou na `skontroluj-windows.bat`.
+   **Mac:** dvojklik na `skontroluj-mac.command` a pretiahni do okna priečinok s playlistom. Ak Mac súbor zablokuje: pravý klik → Otvoriť.
+3. Alebo z terminálu: `python3 skontroluj.py "/cesta/k/playlistu"` (Windows: `python skontroluj.py "C:\cesta\k\playlistu"`).
+
+Na 10 trackov to trvá cca 1 až 2 minúty.
+
+## Ako čítať výsledok
+
+| Stĺpec / značka | Čo znamená | Čo spraviť |
+| --- | --- | --- |
+| `LUFS` | Priemerná hlasitosť tracku | |
+| `ROZDIEL` | O koľko LU je track hlasnejší (+) alebo tichší (−) ako medián playlistu | |
+| `trim!` | Rozdiel 3 LU a viac | Pri tomto tracku uber/pridaj trim o približne túto hodnotu |
+| `peak>0` | True peak nad 0 dB, hlasný master | Trim radšej o kúsok nižšie, sleduj meter |
+| `OK` | Výšky sú tam, kde majú byť | |
+| `POZOR: ~192 kbps` | Výšky končia okolo 19 kHz | Ak môžeš, vymeň za 320/WAV |
+| `PODOZRIVÉ: ~128 kbps zdroj` | Výšky odrezané okolo 16–17 kHz, aj keď súbor tvrdí 320 alebo WAV | Vymeň za kúpenú verziu alebo vyhoď zo setu |
+| `NEVIEM` | Track nemá dosť výšok na posúdenie | Over v [Spek](https://www.spek.cc/) a ušami |
+
+Stĺpec `KBPS` je bitrate zapísaný v súbore. Falošné 320 tu ukáže 320, preto rozhoduje stĺpec `KVALITA`.
+
+## Ako to funguje
+
+- Hlasitosť a true peak: filter FFmpeg `ebur128` (EBU R128 / ITU-R BS.1770).
+- Kvalita: FFT filter zmeria energiu v pásmach 14,5–16,2 kHz, 17–18,5 kHz a 19,2–20 kHz. Ak je vyššie pásmo o viac ako 18 dB pod spodným, výšky boli odrezané kodekom (MP3 128 kbps končí ~16–17 kHz, 192 kbps ~19 kHz, 320 kbps ~20 kHz).
+
+**Otestované** 18. 12. 2026 na 21 súboroch z 3 skladieb (WAV, CC BY-SA, [Adhesion – It's Really Hot Outside!](https://archive.org/details/ItsReallyHotOutside)): originály, poctivé 320, 192, falošné 128→320, WAV vyrobené zo 128 kbps MP3, tiché a hlasné mastery. Výsledok: 21/21 správne. Nie je to 100 % test: dobre urobený fake alebo nahrávka bez výšok ho môže oklamať, preto podozrivé súbory pozri aj v Speku.
+
+## Ďalšie nástroje
+
+- [Spek](https://www.spek.cc/): spektrogram, na overenie podozrivých súborov očami.
+- [Fakin' The Funk](https://www.digitaldjtips.com/2017/02/exclusive-fakin-the-funk-app-weeds-out-crap-music-files/) (Windows): hromadná kontrola bitrate.
+- [LoudScan](https://github.com/Blaztekk/LoudScan): HTML report hlasitosti celého priečinka.
+
+Celý zvukový checklist na večer (gain staging, soundcheck, otázky pre zvukára, záložný plán) je v [CHECKLIST.md](CHECKLIST.md).
+
+## Licencia
+
+MIT. V repe nie je žiadna hudba a ani sem nepatrí.
