@@ -4,7 +4,8 @@ Rýchla kontrola playlistu pred hraním na veľkom PA. Pre každý track zistí:
 
 - **hlasitosť (LUFS)** a o koľko je track tichší/hlasnejší ako zvyšok playlistu (koľko treba dorovnať trimom),
 - **true peak** (hlasné mastery nad 0 dB, ktoré môžu clipovať),
-- **falošný bitrate**: MP3 „320“ prekonvertované zo 128 kbps, 192 kbps súbory a WAV/FLAC vyrobené z MP3.
+- **falošný bitrate**: MP3 „320“ prekonvertované zo 128 kbps, 192 kbps súbory a WAV/FLAC vyrobené z MP3,
+- **súbory, ktoré CDJ-3000 / rekordbox neprehrá**: `.ogg`, `.m4p` (DRM), 32-bit float WAV, viac ako 96 kHz, MP3/AAC nad 48 kHz.
 
 Súbory nemení. Výsledok vypíše do okna a uloží do `kontrola_playlistu.csv` v priečinku s playlistom (otvoríš v Exceli).
 
@@ -22,10 +23,12 @@ Súbory nemení. Výsledok vypíše do okna a uloží do `kontrola_playlistu.csv
 
 1. Stiahni repo: zelené tlačidlo **Code → Download ZIP** a rozbaľ ho (alebo `git clone`).
 2. **Windows:** pretiahni priečinok s playlistom myšou na `skontroluj-windows.bat`.
-   **Mac:** dvojklik na `skontroluj-mac.command` a pretiahni do okna priečinok s playlistom. Ak Mac súbor zablokuje: pravý klik → Otvoriť.
+   **Mac:** dvojklik na `skontroluj-mac.command` a pretiahni do okna priečinok s playlistom. Ak ho Mac zablokuje (macOS Sequoia už nepustí cez pravý klik → Otvoriť): *Nastavenia systému → Súkromie a bezpečnosť → Aj tak otvoriť*. Alebo ho obíď úplne a spusti v Termináli `python3 skontroluj.py "/cesta/k/playlistu"`.
 3. Alebo z terminálu: `python3 skontroluj.py "/cesta/k/playlistu"` (Windows: `python skontroluj.py "C:\cesta\k\playlistu"`).
 
 Na 10 trackov to trvá cca 1 až 2 minúty.
+
+**Kedy to spustiť:** na priečinku s hudbou v počítači **pred importom do rekordboxu**, nie na exportovanom USB. Skript do priečinka zapíše `kontrola_playlistu.csv` a na USB pre CDJ tam nemá čo robiť. Postup: kontrola → oprav/vymeň označené súbory → import do rekordboxu → analýza → export na USB.
 
 ## Ako čítať výsledok
 
@@ -39,6 +42,9 @@ Na 10 trackov to trvá cca 1 až 2 minúty.
 | `POZOR: ~192 kbps` | Výšky končia okolo 19 kHz | Ak môžeš, vymeň za 320/WAV |
 | `PODOZRIVÉ: ~128 kbps zdroj` | Výšky odrezané okolo 16–17 kHz, aj keď súbor tvrdí 320 alebo WAV | Vymeň za kúpenú verziu alebo vyhoď zo setu |
 | `NEVIEM` | Track nemá dosť výšok na posúdenie | Over v [Spek](https://www.spek.cc/) a ušami |
+| `!!! CDJ: ...` | Formát, ktorý CDJ-3000 neprehrá | Prekonvertuj (napr. na 16/24-bit WAV/AIFF 44,1 kHz) alebo kúp inú verziu. M4P s DRM sa prekonvertovať nedá |
+
+**Pozor na AAC z iTunes/Apple Music (256 kbps):** Apple kodek môže orezávať výšky trochu nižšie, takže kúpený AAC súbor môže ukázať `POZOR: ~192 kbps` aj keď je v poriadku. Na veľké PA je AAC 256 použiteľné.
 
 Stĺpec `KBPS` je bitrate zapísaný v súbore. Falošné 320 tu ukáže 320, preto rozhoduje stĺpec `KVALITA`.
 
@@ -47,7 +53,7 @@ Stĺpec `KBPS` je bitrate zapísaný v súbore. Falošné 320 tu ukáže 320, pr
 - Hlasitosť a true peak: filter FFmpeg `ebur128` (EBU R128 / ITU-R BS.1770).
 - Kvalita: FFT filter zmeria energiu v pásmach 14,5–16,2 kHz, 17–18,5 kHz a 19,2–20 kHz. Ak je vyššie pásmo o viac ako 18 dB pod spodným, výšky boli odrezané kodekom (MP3 128 kbps končí ~16–17 kHz, 192 kbps ~19 kHz, 320 kbps ~20 kHz).
 
-**Otestované** 18. 12. 2026 na 21 súboroch z 3 skladieb (WAV, CC BY-SA, [Adhesion – It's Really Hot Outside!](https://archive.org/details/ItsReallyHotOutside)): originály, poctivé 320, 192, falošné 128→320, WAV vyrobené zo 128 kbps MP3, tiché a hlasné mastery. Výsledok: 21/21 správne. Nie je to 100 % test: dobre urobený fake alebo nahrávka bez výšok ho môže oklamať, preto podozrivé súbory pozri aj v Speku.
+**Otestované** 18. 12. 2026 na 21 súboroch z 3 skladieb (WAV, CC BY-SA, [Adhesion – It's Really Hot Outside!](https://archive.org/details/ItsReallyHotOutside)): originály, poctivé 320, 192, falošné 128→320, WAV vyrobené zo 128 kbps MP3, tiché a hlasné mastery. Výsledok: 21/21 správne. Kontrola CDJ formátov otestovaná na 10 súboroch (OGG, M4P, 32-bit float WAV, 192 kHz WAV, AAC 96 kHz, plus WAV/AIFF/FLAC/AAC, ktoré prejsť majú): 10/10 správne. Nie je to 100 % test: dobre urobený fake alebo nahrávka bez výšok ho môže oklamať, preto podozrivé súbory pozri aj v Speku.
 
 ## Ďalšie nástroje
 

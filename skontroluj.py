@@ -11,7 +11,7 @@ import statistics
 import subprocess
 import sys
 
-PRIPONY = {".mp3", ".wav", ".aif", ".aiff", ".flac", ".m4a", ".aac", ".ogg"}
+PRIPONY = {".mp3", ".wav", ".aif", ".aiff", ".flac", ".m4a", ".aac", ".ogg", ".m4p", ".alac", ".mp4"}
 
 # Pásma (Hz) na odhalenie falošného bitrate.
 # MP3 128 kbps typicky končí ~16-17 kHz, 192 kbps ~18-19 kHz, 320 kbps ~20 kHz.
@@ -43,6 +43,36 @@ def bitrate(subor):
         return round(int(out) / 1000)
     except ValueError:
         return None
+
+
+def cdj_kompatibilita(subor):
+    """Vráti zoznam problémov, pre ktoré CDJ-3000 / rekordbox súbor nemusí prehrať."""
+    pripona = os.path.splitext(subor)[1].lower()
+    if pripona == ".m4p":
+        return ["M4P = chránené DRM, CDJ neprehrá"]
+    problemy = []
+    if pripona == ".ogg":
+        problemy.append("OGG CDJ neprehrá")
+    out = spusti(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+                  "stream=codec_name,sample_rate,sample_fmt,bits_per_sample",
+                  "-of", "default=nw=1", subor]).stdout
+    info = dict(r.split("=", 1) for r in out.splitlines() if "=" in r)
+    if not info:
+        return problemy + ["súbor sa nedá prečítať"]
+    kodek = info.get("codec_name", "")
+    try:
+        sr = int(info.get("sample_rate", "0"))
+    except ValueError:
+        sr = 0
+    if kodek in ("pcm_f32le", "pcm_f32be", "pcm_f64le", "pcm_f64be"):
+        problemy.append("32/64-bit float WAV, CDJ neprehrá, prekonvertuj na 16/24-bit")
+    if sr > 96000:
+        problemy.append(f"{sr // 1000} kHz > 96 kHz, CDJ neprehrá")
+    if kodek in ("mp3", "aac") and sr > 48000:
+        problemy.append(f"{kodek.upper()} {sr // 1000} kHz > 48 kHz, CDJ neprehrá")
+    if kodek in ("vorbis", "opus") and pripona != ".ogg":
+        problemy.append(f"kodek {kodek} CDJ neprehrá")
+    return problemy
 
 
 def pasmo_db(subor, lo, hi):
@@ -91,11 +121,17 @@ def main():
     vysledky = []
     for n, s in enumerate(subory, 1):
         print(f"[{n}/{len(subory)}] {os.path.basename(s)}", flush=True)
-        lufs, peak = hlasitost(s)
-        v, b128, b192 = verdikt(s)
+        cdj = cdj_kompatibilita(s)
+        if cdj and cdj[0].startswith("M4P"):
+            lufs = peak = None
+            v, b128, b192 = "NEVIEM (DRM)", float("nan"), float("nan")
+        else:
+            lufs, peak = hlasitost(s)
+            v, b128, b192 = verdikt(s)
         vysledky.append({"subor": os.path.relpath(s, priecinok), "lufs": lufs, "true_peak": peak,
                          "kbps_v_subore": bitrate(s), "kvalita": v,
-                         "vysky_17k_dB": round(b128, 1), "vysky_19k_dB": round(b192, 1)})
+                         "vysky_17k_dB": round(b128, 1), "vysky_19k_dB": round(b192, 1),
+                         "cdj_problem": " | ".join(cdj)})
 
     platne = [r["lufs"] for r in vysledky if r["lufs"] is not None]
     median = statistics.median(platne) if platne else 0
@@ -118,6 +154,8 @@ def main():
             pozn.append("peak>0")
         print(f"{meno:40} {lufs:>6} {roz_s:>8} {pk:>6} {str(r['kbps_v_subore'] or '?'):>5}  "
               f"{r['kvalita']} {' '.join(pozn)}")
+        if r["cdj_problem"]:
+            print(f"{'':40} !!! CDJ: {r['cdj_problem']}")
 
     vystup = os.path.join(priecinok, "kontrola_playlistu.csv")
     try:
@@ -130,6 +168,11 @@ def main():
         print(f"\nCSV sa nepodarilo uložiť: {e}")
     print("\nVysvetlivky: 'trim!' = track je o 3+ LU tichší/hlasnejší ako zvyšok, dorovnaj trimom.")
     print("'peak>0' = hlasný master, môže clipovať, trim radšej nižšie.")
+    zle = [r for r in vysledky if r["cdj_problem"]]
+    if zle:
+        print(f"\n!!! {len(zle)} súbor(ov) CDJ-3000 neprehrá, oprav ich pred exportom do rekordboxu.")
+    else:
+        print("\nVšetky súbory majú formát, ktorý CDJ-3000 prehrá.")
     print("PODOZRIVÉ/POZOR = over v Speku, ideálne vymeň za kúpenú WAV/AIFF/320 verziu.")
 
 
